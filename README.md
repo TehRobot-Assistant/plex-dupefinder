@@ -23,6 +23,7 @@
 - Sort by name, size, or number of duplicates
 - Delete via Sonarr/Radarr API or Plex API fallback
 - In-app settings with connection testing
+- Preferred folder override to keep new copies and mark older-folder copies for cleanup
 
 ## Installation
 
@@ -83,6 +84,8 @@ Each duplicate file is scored in this order:
 The app also pulls grab history from Sonarr/Radarr, so files that were downloaded but are no longer the active episode file still get scored.
 
 The best file is marked **KEEP**. Others are marked **DUPE** with a delete button.
+
+To keep files from a particular location regardless of their quality score, enter that folder's Plex-visible path under **Settings → Preferred Folder** and save. For example, `/media/movies/new` prefers files in that folder over files elsewhere. Matching uses the whole folder path, so `/media/movies/newer` does not match. Leave the setting blank to use quality scoring as usual. Then scan again; preferred copies are marked **PREFERRED KEEP**, and other copies are available for individual or bulk deletion.
 
 ## Finding Your Plex Token
 
