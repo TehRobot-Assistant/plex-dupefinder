@@ -240,6 +240,14 @@
       <div class="form-group"><label>API Key</label><input type="password" id="radarrKey" placeholder="Your Radarr API key"></div>
     </div>
   </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Preferred Folder</span></div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="preferredFolder">Keep duplicate files from this folder</label>
+      <input type="text" id="preferredFolder" placeholder="/media/movies/new">
+      <p style="margin-top:0.4rem;font-size:0.8rem;color:var(--text-muted);">Enter the folder path as Plex sees it. Files inside this folder will be marked KEEP ahead of quality scores. Leave blank to use quality scoring.</p>
+    </div>
+  </div>
   <div style="display:flex;gap:0.5rem;">
     <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
     <button class="btn" onclick="testConnections()">Test Connections</button>
@@ -250,6 +258,7 @@
 // ===== State =====
 let currentScanType = null;
 let currentFilter = 'all';
+let preferredFolder = '';
 let scanData = []; // raw classified data for re-sorting
 
 // ===== Nav =====
@@ -392,6 +401,8 @@ async function loadSettings() {
     document.getElementById('sonarrKey').value = cfg.sonarr.apiKey;
     document.getElementById('radarrUrl').value = cfg.radarr.url;
     document.getElementById('radarrKey').value = cfg.radarr.apiKey;
+    preferredFolder = cfg.preferredFolder || '';
+    document.getElementById('preferredFolder').value = preferredFolder;
   } catch {}
 }
 
@@ -402,10 +413,12 @@ async function saveSettings() {
       body: JSON.stringify({
         plex: { url: document.getElementById('plexUrl').value, token: document.getElementById('plexToken').value },
         sonarr: { url: document.getElementById('sonarrUrl').value, apiKey: document.getElementById('sonarrKey').value },
-        radarr: { url: document.getElementById('radarrUrl').value, apiKey: document.getElementById('radarrKey').value }
+        radarr: { url: document.getElementById('radarrUrl').value, apiKey: document.getElementById('radarrKey').value },
+        preferredFolder: document.getElementById('preferredFolder').value
       })
     });
     if (!res.ok) throw new Error();
+    preferredFolder = document.getElementById('preferredFolder').value.trim();
     toast('Settings saved');
   } catch { toast('Failed to save settings', 'error'); }
 }
@@ -438,6 +451,13 @@ function formatSize(bytes) {
 }
 
 function getParentDir(fp) { const p = fp.split('/'); p.pop(); return p.join('/'); }
+
+function isInPreferredFolder(filePath) {
+  const preferred = preferredFolder.replace(/\\/g, '/').replace(/\/+$/, '').toLocaleLowerCase();
+  if (!preferred) return false;
+  const normalizedPath = filePath.replace(/\\/g, '/').toLocaleLowerCase();
+  return normalizedPath.startsWith(`${preferred}/`);
+}
 
 function classifyDuplicate(files) {
   const dirs = new Set(files.map(f => getParentDir(f.file)));
@@ -650,6 +670,9 @@ function renderDuplicates(duplicates, type, fileScores) {
 
       // Sort files by quality
       ep.scoredFiles.sort((a, b) => {
+        const aPreferred = isInPreferredFolder(a.file);
+        const bPreferred = isInPreferredFolder(b.file);
+        if (aPreferred !== bPreferred) return aPreferred ? -1 : 1;
         const wA = a.score?.qualityWeight ?? -1;
         const wB = b.score?.qualityWeight ?? -1;
         // If both have Arr weights, use those
@@ -700,7 +723,9 @@ function renderDuplicates(duplicates, type, fileScores) {
         }
         html += `<div style="flex:1;">`;
         html += `<div style="display:flex;align-items:center;gap:0.5rem;">`;
-        html += isBest ? `<span class="badge badge-ok">KEEP</span>` : `<span class="badge badge-fail">DUPE</span>`;
+        html += isBest
+          ? `<span class="badge badge-ok">${isInPreferredFolder(f.file) ? 'PREFERRED KEEP' : 'KEEP'}</span>`
+          : `<span class="badge badge-fail">DUPE</span>`;
         html += `<span style="font-weight:600;">${escHtml(fileName)}</span>`;
         html += `</div>`;
         html += `<div class="file-path">${escHtml(f.file)}</div>`;

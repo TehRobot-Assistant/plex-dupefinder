@@ -81,12 +81,15 @@ app.get('/api/settings', (req, res) => {
   res.json({
     plex: { url: config.plex.url, token: config.plex.token ? '••••••••' : '' },
     sonarr: { url: config.sonarr.url, apiKey: config.sonarr.apiKey ? '••••••••' : '' },
-    radarr: { url: config.radarr.url, apiKey: config.radarr.apiKey ? '••••••••' : '' }
+    radarr: { url: config.radarr.url, apiKey: config.radarr.apiKey ? '••••••••' : '' },
+    preferredFolder: config.preferredFolder || ''
   });
 });
 
 app.put('/api/settings', (req, res) => {
-  const { plex, sonarr, radarr } = req.body;
+  const { plex, sonarr, radarr, preferredFolder } = req.body;
+
+  if (typeof preferredFolder === 'string') config.preferredFolder = preferredFolder.trim();
 
   if (plex) {
     if (plex.url !== undefined) config.plex.url = plex.url;
